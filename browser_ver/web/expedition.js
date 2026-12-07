@@ -7,6 +7,15 @@ function dailyGoalColor(kind) {
   return { 0: "#d4527e", 1: UI.barWarn, 2: UI.barBad, 3: UI.barOK, 4: "#4C98D9" }[kind] || UI.track;
 }
 
+// The catch and memo goals (pet.h's DAILY_GOAL_CATCH = 3, _MEMO = 4) fill
+// up from Dodge and Rhythm in this build, so they carry those games' names.
+function dailyGoalText(i) {
+  const kind = fns.dailyGoalKind(i);
+  if (kind === 3) return gameText("dodge");
+  if (kind === 4) return gameText("rhythm");
+  return fns.dailyGoalLabel(i);
+}
+
 function drawCardDaily() {
   Module._tp_ensure_daily_goals();
   ctx.textAlign = "center";
@@ -31,7 +40,7 @@ function drawCardDaily() {
     ctx.textAlign = "left";
     ctx.fillStyle = complete ? UI.bgDay : UI.ink;
     ctx.font = "13px monospace";
-    ctx.fillText(fns.dailyGoalLabel(i), 76, y + 28);
+    ctx.fillText(dailyGoalText(i), 76, y + 28);
     ctx.textAlign = "right";
     if (complete) {
       ctx.fillText("✓ " + fns.doneText(), 390, y + 28);

@@ -148,9 +148,9 @@ function drawCardPersonality() {
   ctx.fillText(fns.recordsTitle(), TP.cx, 268);
 
   drawPersonalityRecord(52, 294, fns.ballRecordLabel(), fns.gameHigh(), UI.barOK);
-  drawPersonalityRecord(178, 294, fns.catchRecordLabel(), fns.catchHigh(), UI.barWarn);
-  drawPersonalityRecord(304, 294, fns.memoRecordLabel(), fns.memoHigh(), "#4C98D9");
-  drawPersonalityRecord(52, 334, fns.cleanRecordLabel(), fns.cleanHigh(), UI.barOK);
+  drawPersonalityRecord(178, 294, gameText("dodge"), fns.catchHigh(), UI.barWarn);
+  drawPersonalityRecord(304, 294, gameText("rhythm"), fns.memoHigh(), "#4C98D9");
+  drawPersonalityRecord(52, 334, gameText("sponge"), fns.cleanHigh(), UI.barOK);
   drawPersonalityRecord(178, 334, fns.typeRecordLabel(), fns.typeHigh(), "#F3B7D9");
   drawPersonalityRecord(304, 334, fns.statsBattleTitle(), fns.bestBattleStreak(), UI.barBad);
 

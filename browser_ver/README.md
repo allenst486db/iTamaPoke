@@ -94,7 +94,8 @@ Python for everything after that.
 2. Canvas 2D renderer — idle screen (header, bars, poop, the four action
    buttons, egg tap-to-hatch, day/night/sleep palette) + settings screen
    ✅ done, `web/main.js`. All five minigames ✅ done too (`web/minigames.js`,
-   a port of `MiniGames.swift`'s five game structs -- physics/timers/
+   a port of `MiniGames.swift`'s five game structs -- since replaced in part
+   by this build's own Dodge/Rhythm/Sponge, see "Known gaps" -- physics/timers/
    sequence state, tap hit-tests, scoring through the same
    `Pet::playResult`/`applyCatchResult`/`applyMemoResult`/`applyCleanResult`/
    `applyTypeResult` the iOS build calls, including the Type quiz's real
@@ -211,6 +212,17 @@ yet, rather than being a stand-in for something ported elsewhere:
 
 Nothing outstanding: the entries this list used to carry are all resolved
 below.
+
+One deliberate difference, not a gap: three of the five minigames are this
+build's own. **Dodge** (drag to steer the creature away from falling rocks),
+**Rhythm** (tap Memo's four pads as a ring closes onto each, eight notes a
+round, faster every round) and **Sponge** (drag across dirt to scrub it off
+before it dries) replace the iOS app's Catch, Memo and Clean. Each scores
+through the same C++ call as the game it replaces (`applyCatchResult`,
+`applyMemoResult`, `applyCleanResult`), so rewards, records, personality and
+daily goals are unchanged, and a save moves between the two builds as
+before. Their names and how-to lines live in `web/minigames.js`
+(`GAME_TEXT`), since the C++ string table only knows the iOS games.
 
 Fixed since this list was written:
 

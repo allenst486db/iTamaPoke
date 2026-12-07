@@ -1,9 +1,36 @@
-// The five minigames, ported from Sources/Shared/MiniGames.swift. Ball is
-// from TamaPoke.ino itself; Catch/Memo/Clean/Type are from the
-// ShadowEnemyx/TamaPoke ("Expanded") fork -- see upstream-expanded/README.md
-// and LICENSE/NOTICE. Physics/timers/sequence state only: main.js owns
-// drawing and input, same split MiniGames.swift keeps from PetScreen.swift.
+// The five minigames. Ball and Type are ported from
+// Sources/Shared/MiniGames.swift (Ball is from TamaPoke.ino itself, Type
+// from the ShadowEnemyx/TamaPoke "Expanded" fork -- see
+// upstream-expanded/README.md and LICENSE/NOTICE). Dodge, Rhythm and Sponge
+// are this browser build's own and replace the iOS app's Catch, Memo and
+// Clean: each scores through the same C++ result call as the game it
+// replaces, so the rewards, records and daily goals are unchanged.
+// Physics/timers/sequence state only: main.js owns drawing and input.
 const rnd = (n) => Math.floor(Math.random() * n);
+
+// The C++ string table only knows the iOS games, so the three swapped-in
+// games carry their own text, in its language order (ES EN FR DE IT PT KO).
+const GAME_TEXT = {
+  dodge: ["ESQUIVA", "DODGE", "ESQUIVE", "AUSWEICHEN", "SCHIVA", "ESQUIVA", "피하기"],
+  rhythm: ["RITMO", "RHYTHM", "RYTHME", "RHYTHMUS", "RITMO", "RITMO", "리듬"],
+  sponge: ["ESPONJA", "SPONGE", "EPONGE", "SCHWAMM", "SPUGNA", "ESPONJA", "스펀지"],
+  dodgeHint: ["Arrastra para esquivar", "Drag to dodge", "Glisse pour esquiver",
+    "Ziehen zum Ausweichen", "Trascina per schivare", "Arraste para esquivar",
+    "드래그해서 피하세요"],
+  rhythmHint: ["Toca cuando el aro se cierre", "Tap as the ring closes",
+    "Touche quand l'anneau se ferme", "Tippe, wenn der Ring zugeht",
+    "Tocca quando l'anello si chiude", "Toque quando o anel fechar",
+    "링이 닫힐 때 터치하세요"],
+  spongeHint: ["Frota la suciedad", "Scrub the dirt away", "Frotte la salete",
+    "Schrubb den Schmutz weg", "Strofina via lo sporco", "Esfregue a sujeira",
+    "문질러서 닦아 주세요"],
+};
+
+// fns.language() 7 is the English UI with Korean species names.
+function gameText(key) {
+  const lang = fns.language();
+  return GAME_TEXT[key][lang === 7 ? 1 : lang] || GAME_TEXT[key][1];
+}
 
 const BallGame = {
   score: 0,
@@ -86,91 +113,107 @@ const BallGame = {
   },
 };
 
-// Catch: tap a moving target before it (or your patience) runs out. Ports
-// TPCatchGame -- mirrors spawnCatchTarget/catchTap/finishCatchGame.
-const CatchGame = {
+// Dodge (replaces Catch): rocks fall across the habitat and the player
+// drags anywhere to steer the creature along the ground under them. Each
+// rock that lands clear scores; three hits or 20s end the run.
+const DodgeGame = {
+  groundY: 394, topY: 150, minX: 96, maxX: 370, rockR: 16, petSpeed: 600,
+
   score: 0, misses: 0,
-  targetX: 233, targetY: 220,
-  icon: 0, // 0 food, 1 red berry, 2 green berry
-  targetUntil: 0, runUntil: 0,
-  hitX: 0, hitY: 0, hitAt: 0,
+  petX: 233, targetX: 233, petW: 56, petH: 56,
+  rocks: [], spawnAt: 0, runUntil: 0, hurtAt: 0, startedAt: 0,
   overUntil: 0, newHigh: false,
 
-  start(now) {
-    this.score = 0; this.misses = 0; this.overUntil = 0; this.hitAt = 0;
-    this.runUntil = now + 20000;
-    this.respawn(now);
+  // petSize is the creature's visible size as drawn ({ w, h } in screen
+  // px), so a rock only hurts when it visibly lands on it.
+  start(now, petSize) {
+    this.score = 0; this.misses = 0; this.overUntil = 0; this.hurtAt = 0;
+    this.petX = 233; this.targetX = 233;
+    this.petW = petSize.w; this.petH = petSize.h;
+    this.rocks = [];
+    this.startedAt = now; this.runUntil = now + 20000; this.spawnAt = now + 700;
   },
-  respawn(now) {
-    this.targetX = 86 + rnd(294);
-    this.targetY = 118 + rnd(206);
-    this.icon = rnd(3);
-    const speedup = Math.min(this.score * 35, 530);
-    this.targetUntil = now + (980 - speedup);
+  spawn(now) {
+    const speed = Math.min(160 + this.score * 7, 380); // px per second
+    this.rocks.push({ x: this.minX + rnd(this.maxX - this.minX), y: this.topY, vy: speed });
+    this.spawnAt = now + Math.max(950 - this.score * 20, 420);
   },
-  step(now) {
-    if (this.overUntil !== 0) return;
-    if (now >= this.runUntil || this.misses >= 3) {
-      this.newHigh = Module._tp_catch_result(this.score) !== 0;
-      this.overUntil = now + 4000;
-      return;
-    }
-    if (now >= this.targetUntil) {
-      this.misses += 1;
-      if (this.misses >= 3) {
-        this.newHigh = Module._tp_catch_result(this.score) !== 0;
-        this.overUntil = now + 4000;
-      } else {
-        this.respawn(now);
+  // Returns "hurt" if a rock landed on the creature this frame, else null.
+  step(dtMs, now, pointer) {
+    if (this.overUntil !== 0) return null;
+    if (now >= this.runUntil) { this.finish(now); return null; }
+    if (now >= this.spawnAt) this.spawn(now);
+    const dt = Math.min(dtMs, 100) / 1000;
+    this.steer(pointer, dt);
+    const hurt = this.moveRocks(dt, now);
+    if (this.misses >= 3) this.finish(now);
+    return hurt ? "hurt" : null;
+  },
+  steer(pointer, dt) {
+    if (pointer) this.targetX = Math.min(Math.max(pointer.x, this.minX), this.maxX);
+    const maxStep = this.petSpeed * dt;
+    this.petX += Math.max(Math.min(this.targetX - this.petX, maxStep), -maxStep);
+  },
+  moveRocks(dt, now) {
+    let hurt = false;
+    for (const r of this.rocks) {
+      r.y += r.vy * dt;
+      if (this.touchesPet(r)) {
+        r.gone = true; hurt = true;
+        this.misses += 1; this.hurtAt = now;
+      } else if (r.y >= this.groundY - this.rockR) {
+        r.gone = true;
+        this.score += 1;
       }
     }
+    this.rocks = this.rocks.filter((r) => !r.gone);
+    return hurt;
   },
-  // A bad tap ends the target immediately (unlike upstream, which leaves it
-  // up for its last sliver of life -- see TPCatchGame.tap's own comment on
-  // why the Swift port already made this deliberate change).
-  tap(x, y, now) {
-    if (this.overUntil !== 0) return "ignored";
-    const dx = this.targetX - x, dy = this.targetY - y;
-    if (dx * dx + dy * dy <= 52 * 52) {
-      this.score += 1;
-      this.hitX = this.targetX; this.hitY = this.targetY; this.hitAt = now;
-      this.respawn(now);
-      return "hit";
-    }
-    this.misses += 1;
-    if (this.misses >= 3) {
-      this.newHigh = Module._tp_catch_result(this.score) !== 0;
-      this.overUntil = now + 4000;
-    } else {
-      this.respawn(now);
-    }
-    return "miss";
+  // A rock has to overlap the creature by a few px, not just graze it.
+  touchesPet(r) {
+    const reach = this.rockR * 0.75;
+    return Math.abs(r.x - this.petX) < this.petW / 2 + reach &&
+      r.y + reach > this.groundY - this.petH;
+  },
+  finish(now) {
+    this.newHigh = Module._tp_catch_result(this.score) !== 0;
+    this.overUntil = now + 4000;
   },
 };
 
-// Memo: a Simon-style pad sequence, one step longer each round. Ports
-// TPMemoGame -- mirrors startMemoRound/stepMemoGame/memoTap.
-const MemoGame = {
+// Rhythm (replaces Memo): Memo's four pads and tones stay, but each note is
+// a ring closing onto one pad -- tap that pad as the ring lands. Eight
+// notes a round, every round a little faster; a wrong pad, an early tap or
+// a note let through costs one of three lives. Scores its cleared rounds.
+const RhythmGame = {
   padX: [142, 324, 142, 324], padY: [164, 164, 318, 318],
-  roundCompletePause: 900,
+  notesPerRound: 8, maxRounds: 14, hitWindow: 150, leadIn: 700,
 
-  seq: [], show: 0, input: 0, rounds: 0,
-  activePad: -1, hintPad: -1,
+  notes: [], rounds: 0, misses: 0, beatMs: 640,
   flashPad: -1, flashGood: false, flashUntil: 0,
-  showing: false, nextAt: 0, failUntil: 0, turnUntil: 0,
-  overUntil: 0, newHigh: false,
+  overUntil: 0, newHigh: false, gain: 0,
 
-  get score() { return this.rounds; },
+  get approachMs() { return this.beatMs * 2; },
 
   start(now) {
-    this.seq = []; this.rounds = 0; this.flashPad = -1; this.hintPad = -1;
-    this.flashUntil = 0; this.failUntil = 0; this.turnUntil = 0; this.overUntil = 0;
-    this.startRound(now, 350);
+    this.rounds = 0; this.misses = 0; this.overUntil = 0;
+    this.flashPad = -1; this.flashUntil = 0;
+    this.startRound(now);
   },
-  startRound(now, afterDelay = 350) {
-    if (this.seq.length < 14) this.seq.push(rnd(4));
-    this.show = 0; this.input = 0; this.activePad = -1; this.hintPad = -1;
-    this.showing = true; this.nextAt = now + afterDelay; this.turnUntil = 0;
+  startRound(now) {
+    this.beatMs = Math.max(640 - this.rounds * 22, 340);
+    this.notes = [];
+    let at = now + this.leadIn + this.approachMs;
+    for (let i = 0; i < this.notesPerRound; i++) {
+      this.notes.push({ pad: rnd(4), hitAt: at, done: false });
+      at += this.gapAfter(i);
+    }
+  },
+  // From round 3 on, some gaps are half a beat -- only after odd notes, so
+  // two never come in a row.
+  gapAfter(i) {
+    const half = this.rounds >= 2 && i % 2 === 1 && rnd(3) === 0;
+    return half ? this.beatMs / 2 : this.beatMs;
   },
   padAt(x, y) {
     for (let i = 0; i < 4; i++) {
@@ -179,127 +222,131 @@ const MemoGame = {
     }
     return -1;
   },
+  pending() { return this.notes.filter((n) => !n.done); },
+  // Returns "miss" if a note slipped past this frame, "round" when a round
+  // was cleared, else null.
   step(now) {
-    if (this.overUntil !== 0) return;
-    if (this.failUntil !== 0) {
-      if (now >= this.failUntil) {
-        this.failUntil = 0; this.hintPad = -1;
-        this.newHigh = Module._tp_memo_result(this.rounds) !== 0;
-        this.gain = Module._tp_last_gain();
-        this.overUntil = now + 4000;
-      }
-      return;
+    if (this.overUntil !== 0) return null;
+    let event = null;
+    for (const n of this.pending()) {
+      if (now <= n.hitAt + this.hitWindow) continue;
+      n.done = true;
+      this.loseLife(now);
+      event = "miss";
     }
-    if (!this.showing || now < this.nextAt) return;
-    if (this.activePad >= 0) {
-      this.activePad = -1;
-      this.show += 1;
-      if (this.show >= this.seq.length) {
-        this.showing = false; this.input = 0; this.turnUntil = now + 520;
-      } else {
-        this.nextAt = now + 150;
-      }
-      return;
-    }
-    this.activePad = this.seq[this.show];
-    playSfx(23 + this.activePad); // memoPad0..3
-    this.nextAt = now + 480;
+    if (this.overUntil !== 0 || this.pending().length > 0) return event;
+    return this.clearRound(now);
   },
-  // Returns "pad" | "wrong" | "roundUp" | "finished" | "ignored", plus the
-  // pad index tapped -- caller plays that pad's tone on every non-ignored
-  // result, same as the Swift port's TapResult carries it through.
-  tap(x, y, now) {
-    if (this.overUntil !== 0 || this.showing || this.failUntil !== 0 || now < this.turnUntil) {
-      return { kind: "ignored", pad: -1 };
-    }
+  clearRound(now) {
+    this.rounds += 1;
+    if (this.rounds >= this.maxRounds) this.finish(now);
+    else this.startRound(now);
+    return "round";
+  },
+  // Called on pointerdown, not release, so the timing is the finger's own.
+  // Returns { kind: "hit" | "miss" | "free" | "ignored", pad }; "free" is a
+  // pad tapped with nothing near, which only plays its tone.
+  press(x, y, now) {
     const pad = this.padAt(x, y);
-    if (pad < 0) return { kind: "ignored", pad: -1 };
-    if (pad !== this.seq[this.input]) {
-      this.flashPad = pad; this.flashGood = false;
-      this.flashUntil = now + 620;
-      this.hintPad = this.seq[this.input];
-      this.failUntil = this.flashUntil;
-      return { kind: "wrong", pad };
+    if (this.overUntil !== 0 || pad < 0) return { kind: "ignored", pad };
+    const due = this.pending().filter((n) => Math.abs(now - n.hitAt) <= this.hitWindow);
+    const match = due.find((n) => n.pad === pad);
+    if (match) {
+      match.done = true;
+      this.flash(pad, true, now);
+      return { kind: "hit", pad };
     }
-    this.flashPad = pad; this.flashGood = true;
-    this.input += 1;
-    if (this.input >= this.seq.length) {
-      this.rounds += 1;
-      if (this.seq.length >= 14) {
-        this.flashUntil = now + 180;
-        this.newHigh = Module._tp_memo_result(this.rounds) !== 0;
-        this.gain = Module._tp_last_gain();
-        this.overUntil = now + 4000;
-        return { kind: "finished", pad };
-      }
-      this.flashUntil = now + this.roundCompletePause;
-      this.startRound(now, this.roundCompletePause);
-      return { kind: "roundUp", pad };
+    if (due.length > 0) {
+      due[0].done = true;
+      return this.wrongPress(pad, now);
     }
-    this.flashUntil = now + 180;
-    return { kind: "pad", pad };
+    const early = this.pending().some((n) => n.hitAt > now && n.hitAt - now <= this.hitWindow * 2);
+    return early ? this.wrongPress(pad, now) : { kind: "free", pad };
+  },
+  wrongPress(pad, now) {
+    this.flash(pad, false, now);
+    this.loseLife(now);
+    return { kind: "miss", pad };
+  },
+  flash(pad, good, now) {
+    this.flashPad = pad; this.flashGood = good; this.flashUntil = now + 200;
+  },
+  loseLife(now) {
+    this.misses += 1;
+    if (this.misses >= 3) this.finish(now);
+  },
+  finish(now) {
+    this.newHigh = Module._tp_memo_result(this.rounds) !== 0;
+    this.gain = Module._tp_last_gain();
+    this.overUntil = now + 4000;
   },
 };
 
-// Clean: dirt spots pop up around the habitat; scrub them before three slip
-// past or the 18s run out. Ports TPCleanGame -- mirrors spawnCleanSpot/
-// cleanTap/renderCleanGame.
-const CleanGame = {
-  score: 0, misses: 0,
-  alive: [false, false, false, false],
-  x: [0, 0, 0, 0], y: [0, 0, 0, 0],
-  until: 0, spawnAt: 0,
+// Sponge (replaces Clean): dirt settles around the habitat and the player
+// scrubs it off by dragging across it -- moving, not just holding still. A
+// spot left too long dries in and costs one of three lives; 18s a run.
+const SpongeGame = {
+  maxSpots: 4, reach: 36, scrubPerPx: 0.55, maxStroke: 80,
+
+  score: 0, misses: 0, spots: [], lastPointer: null,
+  spawnAt: 0, until: 0, startedAt: 0,
   hitX: 0, hitY: 0, hitAt: 0,
-  overUntil: 0, newHigh: false,
+  overUntil: 0, newHigh: false, gain: 0,
 
   start(now) {
-    this.score = 0; this.misses = 0;
-    this.alive = [false, false, false, false];
+    this.score = 0; this.misses = 0; this.spots = []; this.lastPointer = null;
     this.hitAt = 0; this.overUntil = 0;
-    this.until = now + 18000; this.spawnAt = now;
-    this.spawn();
+    this.startedAt = now; this.until = now + 18000; this.spawnAt = now;
   },
-  spawn() {
-    for (let i = 0; i < 4; i++) {
-      if (this.alive[i]) continue;
-      this.x[i] = 88 + rnd(290);
-      this.y[i] = 122 + rnd(224);
-      this.alive[i] = true;
-      return;
-    }
+  spawn(now) {
+    const life = Math.max(5200 - this.score * 120, 3200);
+    this.spots.push({ x: 88 + rnd(290), y: 122 + rnd(224), dirt: 100, dryAt: now + life });
+    this.spawnAt = now + Math.max(1100 - this.score * 40, 600);
   },
-  step(now) {
-    if (this.overUntil !== 0) return;
-    if (now >= this.until || this.misses >= 3) {
-      this.newHigh = Module._tp_clean_result(this.score) !== 0;
-      this.gain = Module._tp_last_gain();
-      this.overUntil = now + 4000;
-      return;
-    }
-    if (now >= this.spawnAt) {
-      if (this.alive.includes(false)) this.spawn();
-      this.spawnAt = now + 720 - (this.score > 12 ? 260 : this.score * 20);
-    }
+  // Returns "miss" if a spot dried in this frame, "clean" if one came off,
+  // else null.
+  step(now, pointer) {
+    if (this.overUntil !== 0) return null;
+    if (now >= this.until) { this.finish(now); return null; }
+    if (now >= this.spawnAt && this.spots.length < this.maxSpots) this.spawn(now);
+    const cleaned = this.scrub(pointer, this.strokeLength(pointer), now);
+    const dried = this.dryOut(now);
+    if (this.misses >= 3) this.finish(now);
+    if (dried) return "miss";
+    return cleaned ? "clean" : null;
   },
-  tap(x, y, now) {
-    if (this.overUntil !== 0) return "ignored";
-    for (let i = 0; i < 4; i++) {
-      if (!this.alive[i]) continue;
-      const dx = x - this.x[i], dy = y - this.y[i];
-      if (dx * dx + dy * dy <= 38 * 38) {
-        this.alive[i] = false;
-        this.score += 1;
-        this.hitX = this.x[i]; this.hitY = this.y[i]; this.hitAt = now;
-        return "hit";
-      }
+  // How far the finger moved since the last frame. A lift forgets the old
+  // position, so the next touch does not count as one long stroke.
+  strokeLength(pointer) {
+    const last = this.lastPointer;
+    this.lastPointer = pointer ? { x: pointer.x, y: pointer.y } : null;
+    if (!pointer || !last) return 0;
+    return Math.min(Math.hypot(pointer.x - last.x, pointer.y - last.y), this.maxStroke);
+  },
+  scrub(pointer, moved, now) {
+    if (moved === 0) return false;
+    let cleaned = false;
+    for (const s of this.spots) {
+      if (Math.hypot(pointer.x - s.x, pointer.y - s.y) > this.reach) continue;
+      s.dirt -= moved * this.scrubPerPx;
+      if (s.dirt > 0) continue;
+      s.gone = true; cleaned = true;
+      this.score += 1;
+      this.hitX = s.x; this.hitY = s.y; this.hitAt = now;
     }
-    this.misses += 1;
-    if (this.misses >= 3) {
-      this.newHigh = Module._tp_clean_result(this.score) !== 0;
-      this.gain = Module._tp_last_gain();
-      this.overUntil = now + 4000;
-    }
-    return "miss";
+    this.spots = this.spots.filter((s) => !s.gone);
+    return cleaned;
+  },
+  dryOut(now) {
+    const before = this.spots.length;
+    this.spots = this.spots.filter((s) => now < s.dryAt);
+    this.misses += before - this.spots.length;
+    return this.spots.length < before;
+  },
+  finish(now) {
+    this.newHigh = Module._tp_clean_result(this.score) !== 0;
+    this.gain = Module._tp_last_gain();
+    this.overUntil = now + 4000;
   },
 };
 
