@@ -72,12 +72,14 @@ which pins socquique/TamaPoke and doesn't have these. See
 which files that is and why. The Box page fills in as you win wild battles
 and catch what you beat.
 
-**The dex holds 386 species (gen 1-3), not 151.** Only the list grew: the
-gen-1 rows are byte-for-byte the ones this port already shipped, and no
-rarity, evolution, stat or battle rule changed with them. The extra rows are
+**The dex holds the full National Dex: 1025 species (gen 1-9), not 151.**
+Only the list grew: the gen-1 rows are byte-for-byte the ones this port
+already shipped, and no battle rule changed with them. Gen 2-3 rows are
 transcribed from a third fork,
-[DylanPDao/TamaPoke](https://github.com/DylanPDao/TamaPoke) —
-see [`upstream-expanded/README.md`](upstream-expanded/README.md) for exactly
+[DylanPDao/TamaPoke](https://github.com/DylanPDao/TamaPoke); gen 4-9 rows
+are generated from PokeAPI's data by `Scripts/extend_dex.py`, following the
+same rules the gen 2-3 rows use — see
+[`upstream-expanded/README.md`](upstream-expanded/README.md) for exactly
 what was and wasn't taken. An existing save keeps every species it had.
 
 **Sound** is re-synthesised in software rather than re-recorded, the same
@@ -225,9 +227,11 @@ copies sprites from the `upstream/` submodule straight into the build, so
 they're baked into the app the moment you build. See
 [docs/INSTALL.md](docs/INSTALL.md) ("Path C") for the exact commands.
 
-`upstream/` carries the gen-1 151 only. Gen 2-3 sprites, and the shiny
+`upstream/` carries the gen-1 151 only. Gen 2-9 sprites, and the shiny
 variants of everything, are built from PMD SpriteCollab with
-`Scripts/pack_shiny_sprites.py` (shiny) into the same folder. Shiny is a rare
+`Scripts/pack_normal_sprites.py` / `Scripts/pack_shiny_sprites.py` into the
+same folder; `Scripts/make_thumbs.py` then rebuilds `thumbs.bin` for the
+whole dex (upstream's covers the first 151). Shiny is a rare
 recolour a creature can hatch with — a species without a shiny file simply
 hatches looking normal, still marked with a `*`.
 

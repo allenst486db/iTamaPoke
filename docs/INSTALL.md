@@ -57,12 +57,12 @@ Every path uses the same one folder, named exactly `mons`.
 
 ```
 mons/
-├── p001.bin … p386.bin        creature sprites (normal)          ← required
-├── ps001.bin … ps386.bin      creature sprites (shiny)           optional
+├── p001.bin … p1025.bin       creature sprites (normal)          ← required
+├── ps001.bin … ps1025.bin     creature sprites (shiny)           optional
 ├── thumbs.bin                 Pokédex thumbnail atlas (silhouettes of unseen species)   required on iOS, recommended on web
 ├── dex_entries_en.txt         Pokédex text, one file per language   optional
 ├── dex_entries_ko.txt
-├── psnd001.m4a … psnd386.m4a  cries                              optional
+├── psnd001.m4a … psnd1025.m4a cries                              optional
 ├── iTamaPoke-save.json        the iOS app's save (written by the app)
 └── iTamaPoke-save.tpsave      the web/Android save (from "Save file…")
 ```
@@ -83,7 +83,7 @@ mons/
   and everything lands in `Resources/mons/`. AirDrop or cloud-drive that
   folder to the phone.
 - **Shiny sprites (`ps###.bin`) take a while.** `pack_shiny_sprites.py`
-  fetches and converts each of the 386 source sheets from PMD SpriteCollab
+  fetches and converts each of the 1025 source sheets from PMD SpriteCollab
   one by one — tens of minutes to over an hour depending on your
   connection. In a hurry, pass just the numbers you want
   (`Scripts/fetch_assets.sh --only shiny 25 133`). Grabbing sheets by hand

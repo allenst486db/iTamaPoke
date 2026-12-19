@@ -171,13 +171,22 @@ function drawDexGrid() {
   }
 
   const pages = dexPageCount();
-  const dotsX = TP.cx - (pages - 1) * 7;
-  for (let i = 0; i < pages; i++) {
-    const cx = dotsX + i * 14;
-    ctx.beginPath();
-    ctx.arc(cx, 436, i === dexPage ? 4 : 3, 0, Math.PI * 2);
-    if (i === dexPage) { ctx.fillStyle = UI.ink; ctx.fill(); }
-    else { ctx.strokeStyle = UI.ink; ctx.lineWidth = 1; ctx.stroke(); }
+  if (pages > 25) {
+    // The full dex is 65 pages: one dot each would run off the screen, so
+    // past what fits, show the page number instead.
+    ctx.fillStyle = UI.ink;
+    ctx.font = "bold 13px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`${dexPage + 1}/${pages}`, TP.cx, 440);
+  } else {
+    const dotsX = TP.cx - (pages - 1) * 7;
+    for (let i = 0; i < pages; i++) {
+      const cx = dotsX + i * 14;
+      ctx.beginPath();
+      ctx.arc(cx, 436, i === dexPage ? 4 : 3, 0, Math.PI * 2);
+      if (i === dexPage) { ctx.fillStyle = UI.ink; ctx.fill(); }
+      else { ctx.strokeStyle = UI.ink; ctx.lineWidth = 1; ctx.stroke(); }
+    }
   }
   ctx.fillStyle = UI.track;
   ctx.font = "15px monospace";

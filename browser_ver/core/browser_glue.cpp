@@ -146,7 +146,9 @@ EMSCRIPTEN_KEEPALIVE void tp_egg_tap() { gPet.eggTap(); }
 // --- Starter picker, mirroring TPPet.mm's kStarterDex/TPStarterCount/
 // TPStarterDex. Upstream offers gen 1's three; this build offers each
 // generation's trio in dex order, one trio per picker page.
-static const int16_t kStarterDex[] = { 1, 4, 7, 152, 155, 158, 252, 255, 258 };
+static const int16_t kStarterDex[] = { 1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393,
+                                      495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813, 816,
+                                      906, 909, 912 };
 static const int kStarterCount = sizeof(kStarterDex) / sizeof(kStarterDex[0]);
 EMSCRIPTEN_KEEPALIVE int tp_awaiting_starter() { return gPet.awaitingStarter() ? 1 : 0; }
 EMSCRIPTEN_KEEPALIVE int tp_starter_count() { return kStarterCount; }

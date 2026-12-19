@@ -104,6 +104,40 @@ literal 19 bytes. An existing save keeps everything it had: the store copies
 `min(stored, sizeof)` bytes, so a 19-byte bitmap loads into the front of the
 wider one and the rest starts empty.
 
+## Local modification: the dex runs to 1025 (gen 1-9)
+
+On top of the 386 above, rows 387-1025 are generated from PokeAPI's CSV
+data (`pokemon_species`, `pokemon_species_names`, `pokemon_stats`,
+`pokemon_types`, `pokemon_evolution`) by `Scripts/extend_dex.py`, which
+follows the rules the gen 2-3 rows turn out to use (checked against them:
+every gen 2-3 base species gets the same rarity this rule gives it):
+
+- **Rarity.** Legendary/mythical base species -> `R_LEGENDARIO`; other
+  base species with capture rate <= 45 -> `R_RARO`, the rest `R_COMUN`;
+  evolved forms `R_EVO`. A secondary branch of a split evolution (the
+  table has one `evolvesTo` per row) is `R_RARO`, so it can still hatch --
+  as Espeon/Umbreon already do; Leafeon, Glaceon and Sylveon join them.
+- **Evolution level.** The level-up level when there is one; otherwise 20
+  out of a baby, 30 for a first evolution, 40 for a second.
+- **Accent colour and biome** come from the primary type, using whatever
+  the existing rows most often pair with that type.
+- **Names** are uppercase with accents folded to ASCII, like every
+  existing row; PT uses EN (PokeAPI has no Portuguese species names), like
+  rows 152-386.
+- **Rows 1-386 are unchanged** except for the evolutions the section above
+  had to clear because their targets didn't exist yet: 23 of them are
+  restored (Magneton -> Magnezone, Togetic -> Togekiss, Sneasel ->
+  Weavile, ...). Evolutions that only happen from a regional form
+  (Farfetch'd -> Sirfetch'd, Qwilfish -> Overqwil, Corsola -> Cursola,
+  Linoone -> Obstagoon, Mr. Mime -> Mr. Rime) are left out; those species
+  hatch as side branches instead.
+
+Two things outside the table had to follow: `pet.cpp`'s egg picker
+collected at most 80 candidates per rarity tier in dex order, so with
+hundreds per tier the later generations could never hatch -- it now
+considers every species of the tier. And the starter picker offers every
+generation's trio (9 pages).
+
 ## Why a plain copy, not a submodule
 
 The fork's `pet.cpp` defines the same `class Pet` as `upstream/pet.cpp` --
