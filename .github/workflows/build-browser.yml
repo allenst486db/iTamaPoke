@@ -7,6 +7,8 @@
 #   * Android: a real APK (the WebView shell in browser_ver/native/android
 #     with web/ bundled inside), placed on that same Pages site as
 #     iTamaPoke.apk so it downloads straight from the phone's browser.
+#   * Wear OS: iTamaPoke-wear.apk on the same site, for installing onto a
+#     watch with adb (browser_ver/native/wear).
 #
 # What gets published is code only: the MIT-licensed game engine compiled to
 # WASM, the UI, and the generic egg app icon. No sprites, cries or dex text
@@ -135,8 +137,51 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Wear OS watches have no WebView, so the watch app is not a WebView
+  # shell: it runs browser_ver/web/*.js unmodified in an embedded QuickJS
+  # interpreter, with upstream-expanded/ compiled natively by the NDK
+  # (see browser_ver/native/wear/README.md). Built from the checkout alone
+  # -- it needs neither the WASM core nor the web artifact.
+  wear:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Build the watch APK
+        working-directory: browser_ver/native/wear
+        run: gradle assembleDebug --no-daemon --warning-mode=none
+
+      - name: Collect
+        run: |
+          set -e
+          apk=$(ls browser_ver/native/wear/app/build/outputs/apk/debug/*.apk | head -n1)
+          test -s "$apk"
+          # Same rule as the site: no creature art in anything published.
+          if unzip -l "$apk" | grep -Eiq 'assets/mons/.*\.bin'; then
+            echo "refusing to publish: creature assets found in the watch APK" >&2
+            exit 1
+          fi
+          mkdir -p out && cp "$apk" out/iTamaPoke-wear.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wear-apk
+          path: out/iTamaPoke-wear.apk
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: [web, android]
+    needs: [web, android, wear]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -149,6 +194,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: wear-apk
           path: site
       - run: ls -la site
 

@@ -52,3 +52,10 @@ normal install path.
    lookup and the page's relative fetches resolve.
 5. Run `browser_ver/build.sh` first if `web/tp_core.*` don't exist yet.
 6. Build and run on your own device.
+
+## Wear OS: `wear/`
+
+Not a WebView shell -- Wear OS has no WebView. It runs the same `web/*.js`
+in an embedded JS interpreter with the C++ core compiled natively. CI builds
+it into `iTamaPoke-wear.apk` next to the phone APK. Details, sprites and
+`adb` install steps: [`wear/README.md`](wear/README.md).
