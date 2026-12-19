@@ -11,8 +11,8 @@ bytes match upstream's own output exactly for every species both have), so the
 shiny files this produces are palette- and format-identical siblings, not a
 second art pipeline.
 
-  python3 Scripts/pack_shiny_sprites.py            # 1..386
-  python3 Scripts/pack_shiny_sprites.py 152 386    # a range
+  python3 Scripts/pack_shiny_sprites.py            # 1..DEX_COUNT (1025)
+  python3 Scripts/pack_shiny_sprites.py 387 1025   # a range
   python3 Scripts/pack_shiny_sprites.py 25 25      # one species
 
 Not every species has a shiny sheet in SpriteCollab. A miss is a supported

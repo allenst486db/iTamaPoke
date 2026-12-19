@@ -5,11 +5,11 @@ Sibling to pack_shiny_sprites.py, same reasoning: upstream's tools/pack_pmd.py
 already knows how to build these from PMD SpriteCollab, this wrapper just
 redirects where it writes. `upstream/` (the pinned submodule) only carries the
 gen-1 151 -- Scripts/fetch_sprites.sh copies those straight off disk, no
-network needed. This script is for gen 2-3 (152-386), which the submodule
+network needed. This script is for gen 2-9 (152-1025), which the submodule
 does not carry, so they have to be built the same way the shiny ones are.
 
-  python3 Scripts/pack_normal_sprites.py            # 1..386
-  python3 Scripts/pack_normal_sprites.py 152 386    # gen 2-3 only
+  python3 Scripts/pack_normal_sprites.py            # 1..DEX_COUNT (1025)
+  python3 Scripts/pack_normal_sprites.py 152 1025   # gen 2-9 only
   python3 Scripts/pack_normal_sprites.py 25 25      # one species
 
 Running this over 1-151 too is harmless -- it skips any pNNN.bin that already

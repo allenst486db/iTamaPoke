@@ -2192,13 +2192,19 @@ struct PetScreen: View {
         }
 
         let pages = galleryPageCount()
-        let dotsX = TP.cx - CGFloat(pages - 1) * 7
-        for i in 0..<pages {
-            let cx = dotsX + CGFloat(i) * 14
-            if i == galleryPage {
-                ctx.fillCircle(cx, 436, 4, UI.ink)
-            } else {
-                ctx.strokeCircle(cx, 436, 3, UI.ink)
+        if pages > 25 {
+            // The full dex is 65 pages: one dot each would run off the
+            // screen, so past what fits, show the page number instead.
+            ctx.gfxTextCentered("\(galleryPage + 1)/\(pages)", 430, 1, UI.ink)
+        } else {
+            let dotsX = TP.cx - CGFloat(pages - 1) * 7
+            for i in 0..<pages {
+                let cx = dotsX + CGFloat(i) * 14
+                if i == galleryPage {
+                    ctx.fillCircle(cx, 436, 4, UI.ink)
+                } else {
+                    ctx.strokeCircle(cx, 436, 3, UI.ink)
+                }
             }
         }
     }

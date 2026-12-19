@@ -17,10 +17,10 @@
 static Pet gPet;
 
 // Upstream defines its starters in the .ino, not in a header, and offers the
-// three gen-1 ones. With the dex extended to gen 1-3 this build offers each
+// three gen-1 ones. With the dex extended to gen 1-9 this build offers each
 // generation's trio, in dex order. The picker shows exactly one trio per page
 // (see PetScreen's starterRowsPerPage), so this order is also the page order:
-// gen 1, gen 2, gen 3. Keep it a multiple of three, or a page ends up short.
+// gen 1, gen 2, ... gen 9. Keep it a multiple of three, or a page ends up short.
 static const int16_t kStarterDex[] = {
     1,  // Bulbasaur
     4,  // Charmander
@@ -31,6 +31,24 @@ static const int16_t kStarterDex[] = {
   252,  // Treecko
   255,  // Torchic
   258,  // Mudkip
+  387,  // Turtwig
+  390,  // Chimchar
+  393,  // Piplup
+  495,  // Snivy
+  498,  // Tepig
+  501,  // Oshawott
+  650,  // Chespin
+  653,  // Fennekin
+  656,  // Froakie
+  722,  // Rowlet
+  725,  // Litten
+  728,  // Popplio
+  810,  // Grookey
+  813,  // Scorbunny
+  816,  // Sobble
+  906,  // Sprigatito
+  909,  // Fuecoco
+  912,  // Quaxly
 };
 static const NSInteger kStarterCount = sizeof(kStarterDex) / sizeof(kStarterDex[0]);
 

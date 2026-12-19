@@ -196,9 +196,12 @@ change.
 Six gen-1 species evolve across generations: Golbat into Crobat and Chansey
 into Blissey at level 25, and Onix into Steelix, Seadra into Kingdra, Scyther
 into Scizor and Porygon into Porygon2 at level 40. Species whose only
-evolution arrived in gen 4 or later (Magneton, Lickitung, Rhydon, Tangela,
-Electabuzz, Magmar, and twelve gen 2-3 ones such as Togetic and Sneasel) are
-final forms here, since this build's dex stops at 386.
+evolution arrived in gen 4 or later evolve into it now that the dex runs to
+1025: Magneton into Magnezone, Togetic into Togekiss, Sneasel into Weavile,
+and so on (23 in all). The handful that only evolve from a *regional* form
+(Farfetch'd into Sirfetch'd, Qwilfish into Overqwil, ...) stay final forms,
+since the table holds one form per species; those later species hatch from
+eggs instead.
 
 ## Farewell (letting a creature go)
 
